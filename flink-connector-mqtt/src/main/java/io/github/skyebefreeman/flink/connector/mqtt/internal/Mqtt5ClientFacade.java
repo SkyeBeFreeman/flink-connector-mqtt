@@ -40,13 +40,10 @@ import java.util.concurrent.CompletableFuture;
 public final class Mqtt5ClientFacade implements MqttClientFacade {
 
   private final Mqtt5AsyncClient client;
-  private final Mqtt5UserProperties userProperties;
   private final int keepAliveSeconds;
 
-  private Mqtt5ClientFacade(
-      Mqtt5AsyncClient client, Mqtt5UserProperties userProperties, int keepAliveSeconds) {
+  private Mqtt5ClientFacade(Mqtt5AsyncClient client, int keepAliveSeconds) {
     this.client = client;
-    this.userProperties = userProperties;
     this.keepAliveSeconds = keepAliveSeconds;
   }
 
@@ -68,12 +65,7 @@ public final class Mqtt5ClientFacade implements MqttClientFacade {
               .applySimpleAuth();
     }
 
-    // User properties are sink configuration and never vary per record; building the client
-    // representation once keeps the PUBLISH path free of per-record allocations.
-    return new Mqtt5ClientFacade(
-        builder.buildAsync(),
-        toUserProperties(options.getUserProperties()),
-        MqttClientFactory.keepAliveSeconds(options));
+    return new Mqtt5ClientFacade(builder.buildAsync(), MqttClientFactory.keepAliveSeconds(options));
   }
 
   @Override
@@ -91,8 +83,11 @@ public final class Mqtt5ClientFacade implements MqttClientFacade {
             .qos(MqttQos.fromCode(request.getQos()))
             .retain(request.isRetained());
 
-    if (userProperties != null) {
-      builder = builder.userProperties(userProperties);
+    // User properties are resolved per record by the writer; build Mqtt5UserProperties here so
+    // the facade never reads sink-level config directly.
+    Mqtt5UserProperties props = toUserProperties(request.getUserProperties());
+    if (props != null) {
+      builder = builder.userProperties(props);
     }
 
     return builder.send();

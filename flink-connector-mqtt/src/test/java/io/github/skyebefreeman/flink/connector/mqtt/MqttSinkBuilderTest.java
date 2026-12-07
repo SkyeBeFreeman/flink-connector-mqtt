@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -87,6 +88,26 @@ class MqttSinkBuilderTest {
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> completeBuilder().setFailurePolicy(null))
         .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void userPropertiesSelectorRequiresMqtt5() {
+    UserPropertiesSelector<String> selector = element -> Collections.emptyMap();
+
+    assertThatThrownBy(
+            () ->
+                MqttSinkBuilderTest.<String>completeBuilder()
+                    .setUserPropertiesSelector(selector)
+                    .build())
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("MQTT 5");
+
+    assertThat(
+            MqttSinkBuilderTest.<String>completeBuilder()
+                .setMqttVersion(MqttVersion.MQTT_5)
+                .setUserPropertiesSelector(selector)
+                .build())
+        .isNotNull();
   }
 
   @Test

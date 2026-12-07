@@ -26,9 +26,9 @@ Packages inside `flink-connector-mqtt`:
 
 - `io.github.skyebefreeman.flink.connector.mqtt`: public API (`MqttSink`, `MqttSinkBuilder`,
   `MqttSinkOptions`, `FailurePolicy`, `Qos`, `MqttVersion`, `OverflowStrategy`, `TlsConfig`,
-  `TopicSelector`, `SerializationSchema`). The package also holds `MqttSinkWriter` (public, but its
-  constructor is package-private; users must not instantiate it directly), the package-private
-  `Endpoint`, and `MqttSinkOptions.Builder`.
+  `TopicSelector`, `SerializationSchema`, `UserPropertiesSelector`). The package also holds
+  `MqttSinkWriter` (public, but its constructor is package-private; users must not instantiate it
+  directly), the package-private `Endpoint`, and `MqttSinkOptions.Builder`.
 - `.internal`: implementation details with no compatibility promise (client facade, failure
   classification, backoff, metrics, TLS loading). **Never expose `.internal` types in public API
   signatures.**

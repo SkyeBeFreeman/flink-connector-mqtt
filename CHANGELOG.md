@@ -23,6 +23,8 @@ release targeting Flink 1.20.
 - Optional per-key single-flight ordering through `KeySelector`.
 - MQTT 3.1.1 and MQTT 5.0 support, including MQTT 5 user properties and reason-code aware failure
   classification.
+- Per-record MQTT 5 user properties through `UserPropertiesSelector`, for properties that must
+  differ per message such as a unique `$__messageId`.
 - Username/password authentication and TLS via JKS/PKCS12 trust and key stores.
 - Metrics: `sent`, `failed`, `retried`, `dropped`, `inflight`, `pending`, `flushTimeout`,
   `reconnect`.

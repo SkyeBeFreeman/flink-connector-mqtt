@@ -55,16 +55,19 @@ public class MqttSink<T> implements Sink<T> {
   private final TopicSelector<T> topicSelector;
   private final SerializationSchema<T> serializationSchema;
   private final KeySelector<T, ?> keySelector;
+  private final UserPropertiesSelector<T> userPropertiesSelector;
 
   MqttSink(
       MqttSinkOptions options,
       TopicSelector<T> topicSelector,
       SerializationSchema<T> serializationSchema,
-      KeySelector<T, ?> keySelector) {
+      KeySelector<T, ?> keySelector,
+      UserPropertiesSelector<T> userPropertiesSelector) {
     this.options = options;
     this.topicSelector = topicSelector;
     this.serializationSchema = serializationSchema;
     this.keySelector = keySelector;
+    this.userPropertiesSelector = userPropertiesSelector;
   }
 
   /** Starts building a sink. */
@@ -92,6 +95,7 @@ public class MqttSink<T> implements Sink<T> {
           topicSelector,
           serializationSchema,
           keySelector,
+          userPropertiesSelector,
           client,
           retryScheduler,
           metrics);

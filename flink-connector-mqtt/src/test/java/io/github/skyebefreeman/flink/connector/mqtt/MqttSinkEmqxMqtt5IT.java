@@ -26,6 +26,8 @@ import com.hivemq.client.mqtt.mqtt5.datatypes.Mqtt5UserProperty;
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5Publish;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -118,14 +120,71 @@ class MqttSinkEmqxMqtt5IT {
     assertThat(new String(publish.getPayloadAsBytes(), StandardCharsets.UTF_8)).isEqualTo("first");
     assertThat(publish.getQos()).isEqualTo(MqttQos.AT_LEAST_ONCE);
 
+    Map<String, List<String>> properties = userProperties(publish);
+    assertThat(properties)
+        .containsEntry("source", Collections.singletonList("flink-mqtt-connector"))
+        .containsEntry("job", Collections.singletonList("integration-test"));
+  }
+
+  @Test
+  void publishesPerRecordUserPropertiesOverMqtt5() throws Exception {
+    String host = EMQX.getHost();
+    int port = EMQX.getMappedPort(MQTT_PORT);
+
+    subscriber =
+        Mqtt5Client.builder()
+            .identifier("it5-sub-" + UUID.randomUUID())
+            .serverHost(host)
+            .serverPort(port)
+            .buildBlocking();
+    subscriber.connect();
+    subscriber.subscribeWith().topicFilter("it5/#").qos(MqttQos.AT_LEAST_ONCE).send();
+    Mqtt5BlockingClient.Mqtt5Publishes publishes =
+        subscriber.publishes(MqttGlobalPublishFilter.SUBSCRIBED);
+
+    MqttSink<String> sink =
+        MqttSink.<String>builder()
+            .setEndpoint("tcp://" + host + ":" + port)
+            .setClientIdPrefix("it5-sel-")
+            .setMqttVersion(MqttVersion.MQTT_5)
+            .setUserPropertiesSelector(
+                record ->
+                    Collections.singletonMap(
+                        "$__messageId", record.substring(0, record.indexOf(':'))))
+            .setQos(Qos.AT_LEAST_ONCE)
+            .setTopicSelector(record -> "it5/" + record.substring(0, record.indexOf(':')))
+            .setSerializationSchema(
+                record ->
+                    record.substring(record.indexOf(':') + 1).getBytes(StandardCharsets.UTF_8))
+            .build();
+    writer = sink.createWriter(SinkTestContext.create());
+
+    writer.write("alpha:first", null);
+    writer.write("beta:second", null);
+    writer.flush(false);
+
+    Map<String, String> messageIdByPayload = new LinkedHashMap<>();
+    for (int i = 0; i < 2; i++) {
+      Optional<Mqtt5Publish> received = publishes.receive(30, TimeUnit.SECONDS);
+      assertThat(received).isPresent();
+
+      Mqtt5Publish publish = received.get();
+      String payload = new String(publish.getPayloadAsBytes(), StandardCharsets.UTF_8);
+      List<String> messageIds = userProperties(publish).get("$__messageId");
+      assertThat(messageIds).isNotNull().hasSize(1);
+      messageIdByPayload.put(payload, messageIds.get(0));
+    }
+    assertThat(messageIdByPayload).containsEntry("first", "alpha").containsEntry("second", "beta");
+    assertThat(messageIdByPayload.values()).doesNotHaveDuplicates();
+  }
+
+  private static Map<String, List<String>> userProperties(Mqtt5Publish publish) {
     Map<String, List<String>> properties = new LinkedHashMap<>();
     for (Mqtt5UserProperty property : publish.getUserProperties().asList()) {
       properties
-          .computeIfAbsent(property.getName().toString(), ignored -> new java.util.ArrayList<>())
+          .computeIfAbsent(property.getName().toString(), ignored -> new ArrayList<>())
           .add(property.getValue().toString());
     }
-    assertThat(properties)
-        .containsEntry("source", java.util.Collections.singletonList("flink-mqtt-connector"))
-        .containsEntry("job", java.util.Collections.singletonList("integration-test"));
+    return properties;
   }
 }

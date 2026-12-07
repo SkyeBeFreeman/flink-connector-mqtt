@@ -30,6 +30,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -74,6 +75,7 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
   private final TopicSelector<T> topicSelector;
   private final SerializationSchema<T> serializationSchema;
   private final KeySelector<T, ?> keySelector;
+  private final UserPropertiesSelector<T> userPropertiesSelector;
   private final MqttClientFacade client;
   private final ScheduledExecutorService retryScheduler;
   private final MqttSinkMetrics metrics;
@@ -105,6 +107,7 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
       TopicSelector<T> topicSelector,
       SerializationSchema<T> serializationSchema,
       KeySelector<T, ?> keySelector,
+      UserPropertiesSelector<T> userPropertiesSelector,
       MqttClientFacade client,
       ScheduledExecutorService retryScheduler,
       MqttSinkMetrics metrics) {
@@ -112,6 +115,7 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
     this.topicSelector = topicSelector;
     this.serializationSchema = serializationSchema;
     this.keySelector = keySelector;
+    this.userPropertiesSelector = userPropertiesSelector;
     this.client = client;
     this.retryScheduler = retryScheduler;
     this.metrics = metrics;
@@ -130,12 +134,15 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
     final String topic;
     final byte[] payload;
     final Object key;
+    final Map<String, String> userProperties;
     try {
       topic = topicSelector.selectTopic(element);
       payload = serializationSchema.serialize(element);
       key = keySelector == null ? null : keySelector.getKey(element);
+      userProperties = selectUserProperties(element);
     } catch (Exception e) {
-      throw new IOException("Failed to serialize record or select its MQTT topic", e);
+      throw new IOException(
+          "Failed to serialize record or select its MQTT topic or user properties", e);
     }
 
     validateTopic(topic);
@@ -146,11 +153,7 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
     Pending pending =
         new Pending(
             new PublishRequest(
-                topic,
-                payload,
-                options.getQos().level(),
-                options.isRetained(),
-                options.getUserProperties()),
+                topic, payload, options.getQos().level(), options.isRetained(), userProperties),
             key);
 
     List<Pending> toSend;
@@ -252,6 +255,22 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
     if (flushError != null) {
       throw flushError;
     }
+  }
+
+  /**
+   * Resolves the user properties for one record. The selector is called once per record and its
+   * result is copied: the request outlives this call while retries are pending, so a selector that
+   * keeps mutating its returned map must not be able to change a published message.
+   */
+  private Map<String, String> selectUserProperties(T element) throws Exception {
+    if (userPropertiesSelector == null) {
+      return options.getUserProperties();
+    }
+    Map<String, String> selected = userPropertiesSelector.selectUserProperties(element);
+    if (selected == null || selected.isEmpty()) {
+      return Collections.emptyMap();
+    }
+    return Collections.unmodifiableMap(new LinkedHashMap<>(selected));
   }
 
   private void validateTopic(String topic) throws IOException {

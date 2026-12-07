@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -375,6 +376,60 @@ class MqttSinkWriterTest {
   }
 
   @Test
+  void resolvesUserPropertiesPerRecord() throws Exception {
+    FakeClient client = FakeClient.autoAck();
+    MqttSinkWriter<String> writer =
+        writer(
+            options().setMqttVersion(MqttVersion.MQTT_5),
+            client,
+            null,
+            newMetrics(),
+            element -> Collections.singletonMap("$__messageId", element));
+
+    writer.write("m1", null);
+    writer.write("m2", null);
+
+    awaitUntil("both records are published", () -> client.published.size() == 2);
+    assertThat(client.requests.get(0).getUserProperties()).containsEntry("$__messageId", "m1");
+    assertThat(client.requests.get(1).getUserProperties()).containsEntry("$__messageId", "m2");
+  }
+
+  @Test
+  void publishesWithoutUserPropertiesWhenSelectorReturnsNull() throws Exception {
+    FakeClient client = FakeClient.autoAck();
+    MqttSinkWriter<String> writer =
+        writer(
+            options().setMqttVersion(MqttVersion.MQTT_5),
+            client,
+            null,
+            newMetrics(),
+            element -> null);
+
+    writer.write("alpha", null);
+
+    awaitUntil("the record is published", () -> client.published.size() == 1);
+    assertThat(client.requests.get(0).getUserProperties()).isEmpty();
+  }
+
+  @Test
+  void reportsUserPropertiesSelectorFailuresAsIOException() {
+    FakeClient client = FakeClient.autoAck();
+    MqttSinkWriter<String> writer =
+        writer(
+            options().setMqttVersion(MqttVersion.MQTT_5),
+            client,
+            null,
+            newMetrics(),
+            element -> {
+              throw new IllegalStateException("boom");
+            });
+
+    assertThatThrownBy(() -> writer.write("alpha", null))
+        .isInstanceOf(IOException.class)
+        .hasCauseInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
   void publishesRecordsWithoutAKeyWhenKeyOrderingIsEnabled() throws Exception {
     FakeClient client = FakeClient.autoAck();
     MqttSinkWriter<String> writer =
@@ -507,11 +562,21 @@ class MqttSinkWriterTest {
       MqttClientFacade client,
       KeySelector<String, ?> keySelector,
       MqttSinkMetrics metrics) {
+    return writer(options, client, keySelector, metrics, null);
+  }
+
+  private MqttSinkWriter<String> writer(
+      MqttSinkOptions.Builder options,
+      MqttClientFacade client,
+      KeySelector<String, ?> keySelector,
+      MqttSinkMetrics metrics,
+      UserPropertiesSelector<String> userPropertiesSelector) {
     return new MqttSinkWriter<>(
         options.build(),
         element -> "t/" + element,
         element -> element.getBytes(StandardCharsets.UTF_8),
         keySelector,
+        userPropertiesSelector,
         client,
         scheduler,
         metrics);
@@ -525,6 +590,7 @@ class MqttSinkWriterTest {
         options().build(),
         topicSelector,
         serializationSchema,
+        null,
         null,
         client,
         scheduler,

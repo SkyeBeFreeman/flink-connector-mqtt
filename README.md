@@ -106,6 +106,7 @@ Only `setEndpoint`, `setTopicSelector` and `setSerializationSchema` are mandator
 | `setQos(Qos)` | `AT_LEAST_ONCE` | `AT_MOST_ONCE`, `AT_LEAST_ONCE`, `EXACTLY_ONCE`. |
 | `setRetained(boolean)` | `false` | Publish with the MQTT retain flag. |
 | `setUserProperties(Map)` | empty | MQTT 5 user properties attached to every PUBLISH. Requires `MQTT_5`. |
+| `setUserPropertiesSelector(UserPropertiesSelector)` | none | Computes the MQTT 5 user properties per record. Requires `MQTT_5`; replaces `setUserProperties`. |
 | `setFailurePolicy(FailurePolicy)` | `retryThenFail(30s)` | What happens when a record cannot be published. |
 | `setMaxInFlight(int)` | `256` | Maximum number of PUBLISH calls awaiting acknowledgement. |
 | `setMaxPending(int)` | `20000` | Maximum accepted but unfinished records, including retries and in-flight ones. |
@@ -214,6 +215,30 @@ MqttSink<DeviceEvent> sink =
 With MQTT 5, PUBACK/PUBREC reason codes decide whether a failure is retryable: "not authorized",
 "topic name invalid", "packet too large", "payload format invalid", "retain not supported",
 "QoS not supported", "malformed packet" and "protocol error" are terminal.
+
+When a downstream system expects per-message properties — for example a `$__messageId` that must be
+unique per record — use `setUserPropertiesSelector`. It is called once per record; returning `null`
+publishes that record without user properties. It replaces `setUserProperties` when both are set.
+
+```java
+MqttSink<DeviceEvent> sink =
+        MqttSink.<DeviceEvent>builder()
+                .setEndpoint("tcp://broker:1883")
+                .setMqttVersion(MqttVersion.MQTT_5)
+                .setUserPropertiesSelector(
+                        event -> Collections.singletonMap("$__messageId", event.getId()))
+                .setTopicSelector(event -> "devices/" + event.getDeviceId() + "/events")
+                .setSerializationSchema(DeviceEvent::toJsonBytes)
+                .build();
+```
+
+## Credentials and the job graph
+
+`setPassword` stores the password as a plain field of the serialized sink, so it is part of the job
+graph and stays readable to anyone who can open the job in the Flink UI. The connector does not log
+it and keeps it out of `toString()`, but it cannot hide it from the job graph. Use a
+job-dedicated MQTT account with the narrowest possible permissions, and restrict access to the job
+artifacts.
 
 ## Building from source
 

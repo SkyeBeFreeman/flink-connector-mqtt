@@ -40,6 +40,7 @@ public final class MqttSinkBuilder<T> {
   private TopicSelector<T> topicSelector;
   private SerializationSchema<T> serializationSchema;
   private KeySelector<T, ?> keySelector;
+  private UserPropertiesSelector<T> userPropertiesSelector;
 
   MqttSinkBuilder() {}
 
@@ -107,6 +108,17 @@ public final class MqttSinkBuilder<T> {
   /** User properties attached to every PUBLISH. Requires {@link MqttVersion#MQTT_5}. */
   public MqttSinkBuilder<T> setUserProperties(Map<String, String> userProperties) {
     options.setUserProperties(userProperties);
+    return this;
+  }
+
+  /**
+   * Computes the user properties per record. Requires {@link MqttVersion#MQTT_5}. When set, it
+   * replaces {@link #setUserProperties(Map)}.
+   */
+  public MqttSinkBuilder<T> setUserPropertiesSelector(
+      UserPropertiesSelector<T> userPropertiesSelector) {
+    this.userPropertiesSelector =
+        Objects.requireNonNull(userPropertiesSelector, "userPropertiesSelector");
     return this;
   }
 
@@ -203,6 +215,12 @@ public final class MqttSinkBuilder<T> {
     if (!options.hasEndpoint()) {
       throw new IllegalStateException("setEndpoint(...) is required");
     }
-    return new MqttSink<>(options.build(), topicSelector, serializationSchema, keySelector);
+    MqttSinkOptions built = options.build();
+    if (userPropertiesSelector != null && built.getMqttVersion() != MqttVersion.MQTT_5) {
+      throw new IllegalArgumentException(
+          "userPropertiesSelector requires MQTT 5.0; configure setMqttVersion(MqttVersion.MQTT_5)");
+    }
+    return new MqttSink<>(
+        built, topicSelector, serializationSchema, keySelector, userPropertiesSelector);
   }
 }

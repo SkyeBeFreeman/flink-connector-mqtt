@@ -98,6 +98,7 @@ MqttSink<DeviceEvent> sink =
 | `setQos(Qos)` | `AT_LEAST_ONCE` | `AT_MOST_ONCE` / `AT_LEAST_ONCE` / `EXACTLY_ONCE`。 |
 | `setRetained(boolean)` | `false` | 发布时携带 retain 标记。 |
 | `setUserProperties(Map)` | 空 | 每条 PUBLISH 携带的 MQTT 5 user properties，要求 `MQTT_5`。 |
+| `setUserPropertiesSelector(UserPropertiesSelector)` | 无 | 按记录计算 MQTT 5 user properties，要求 `MQTT_5`；设置后替代 `setUserProperties`。 |
 | `setFailurePolicy(FailurePolicy)` | `retryThenFail(30s)` | 记录无法发布时的处理策略。 |
 | `setMaxInFlight(int)` | `256` | 同时等待确认的 PUBLISH 上限。 |
 | `setMaxPending(int)` | `20000` | 已接收但未完成的记录上限（含重试中和在途记录）。 |
@@ -197,6 +198,28 @@ MqttSink<DeviceEvent> sink =
 在 MQTT 5 下，PUBACK/PUBREC 的 reason code 决定失败是否可重试：not authorized、topic name invalid、
 packet too large、payload format invalid、retain not supported、QoS not supported、malformed packet、
 protocol error 均视为终态失败。
+
+如果下游需要逐条不同的属性——例如每条记录都必须带唯一的 `$__messageId`——使用
+`setUserPropertiesSelector`。它按记录调用一次；返回 `null` 表示该条不带 user properties。两者同时
+配置时，selector 优先。
+
+```java
+MqttSink<DeviceEvent> sink =
+        MqttSink.<DeviceEvent>builder()
+                .setEndpoint("tcp://broker:1883")
+                .setMqttVersion(MqttVersion.MQTT_5)
+                .setUserPropertiesSelector(
+                        event -> Collections.singletonMap("$__messageId", event.getId()))
+                .setTopicSelector(event -> "devices/" + event.getDeviceId() + "/events")
+                .setSerializationSchema(DeviceEvent::toJsonBytes)
+                .build();
+```
+
+## 凭据与 JobGraph
+
+`setPassword` 把密码作为 sink 的普通字段序列化，因此它会进入 JobGraph，能打开 Flink Web UI 作业详情
+的人都能看到明文。连接器不会把它写进日志，也让它不出现在 `toString()` 中，但无法把它从 JobGraph 里
+隐藏。请使用权限最小的作业专用 MQTT 账号，并限制作业产物的访问权限。
 
 ## 从源码构建
 
