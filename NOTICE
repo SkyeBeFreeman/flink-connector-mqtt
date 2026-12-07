@@ -1,0 +1,9 @@
+Flink Connector MQTT
+Copyright 2026 The flink-connector-mqtt Authors
+
+This product depends on the HiveMQ MQTT Client
+(https://github.com/hivemq/hivemq-mqtt-client), licensed under the
+Apache License, Version 2.0.
+
+This product is not an official Apache Flink connector and is not
+endorsed or maintained by The Apache Software Foundation.

@@ -1,0 +1,23 @@
+# Build output
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Local agent scratch space
+.agents/
+.claude/
+.codebuddy/
+.workbuddy/
