@@ -22,6 +22,19 @@ flink-connector-mqtt-parent          parent POM: dependency versions, plugins, r
 └── flink-connector-mqtt             the connector itself (the only module producing a jar)
 ```
 
+The module produces one self-contained jar. `maven-shade-plugin` bundles every runtime dependency
+(HiveMQ client, Netty, RxJava, Reactive Streams, JCTools, Dagger, javax.inject and the JetBrains
+annotations) and relocates it under
+`io.github.skyebefreeman.flink.connector.mqtt.shaded`. That is what lets the jar sit in `lib/`
+next to Flink and other connectors without shadowing their Netty or RxJava. Flink and SLF4J stay
+`provided`; test-only dependencies are never shaded.
+
+**Adding a runtime dependency means adding a relocation for its packages in
+`flink-connector-mqtt/pom.xml`.** `MqttSinkPackagingIT` fails when a bundled package escapes the
+relocated prefix, so a forgotten relocation surfaces in CI rather than as a classpath conflict on a
+user's cluster. Do not enable `minimizeJar`: the client resolves Dagger-generated factories and
+Netty internals reflectively.
+
 Packages inside `flink-connector-mqtt`:
 
 - `io.github.skyebefreeman.flink.connector.mqtt`: public API (`MqttSink`, `MqttSinkBuilder`,
@@ -68,7 +81,8 @@ Test layers:
   end-to-end publishing, multiple topics, per-key ordering and recovery after a broker restart;
   `MqttSinkEmqxMqtt5IT` starts EMQX with Testcontainers and covers MQTT 5 and user properties, and
   is skipped automatically when Docker is unavailable
-  (`@Testcontainers(disabledWithoutDocker = true)`).
+  (`@Testcontainers(disabledWithoutDocker = true)`). `MqttSinkPackagingIT` inspects the assembled
+  jar and fails if a bundled dependency was not relocated.
 
 Whenever you change the `MqttSinkWriter` state machine (especially retries and per-key queues), add
 unit tests at the same time. Integration tests alone are not enough: such bugs depend on exact

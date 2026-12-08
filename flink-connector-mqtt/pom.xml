@@ -115,6 +115,12 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <!-- The packaging test inspects the assembled jar, which only exists after `package`. -->
+            <mqttSinkJar>${project.build.directory}/${project.build.finalName}.jar</mqttSinkJar>
+          </systemPropertyVariables>
+        </configuration>
         <executions>
           <execution>
             <goals>
@@ -128,6 +134,91 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+
+      <!-- Ships the connector as a self-contained jar. Every bundled dependency is relocated so
+           that dropping it into lib/ cannot shadow the versions Flink or another connector already
+           has on the cluster classpath. Adding a runtime dependency means adding a relocation
+           below; MqttSinkPackagingIT fails when one is missing. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>shade-dependencies</id>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <createDependencyReducedPom>true</createDependencyReducedPom>
+              <relocations>
+                <relocation>
+                  <pattern>com.hivemq</pattern>
+                  <shadedPattern>${shaded.prefix}.com.hivemq</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>io.netty</pattern>
+                  <shadedPattern>${shaded.prefix}.io.netty</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>io.reactivex</pattern>
+                  <shadedPattern>${shaded.prefix}.io.reactivex</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>org.reactivestreams</pattern>
+                  <shadedPattern>${shaded.prefix}.org.reactivestreams</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>org.jctools</pattern>
+                  <shadedPattern>${shaded.prefix}.org.jctools</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>org.jetbrains.annotations</pattern>
+                  <shadedPattern>${shaded.prefix}.org.jetbrains.annotations</shadedPattern>
+                </relocation>
+                <!-- org.jetbrains:annotations also ships the IntelliJ annotation packages. -->
+                <relocation>
+                  <pattern>org.intellij.lang.annotations</pattern>
+                  <shadedPattern>${shaded.prefix}.org.intellij.lang.annotations</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>dagger</pattern>
+                  <shadedPattern>${shaded.prefix}.dagger</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>javax.inject</pattern>
+                  <shadedPattern>${shaded.prefix}.javax.inject</shadedPattern>
+                </relocation>
+              </relocations>
+              <filters>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <!-- Signature files of the bundled jars would invalidate the shaded jar. -->
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                    <!-- Java 9+ module descriptors of the bundled jars; the connector is an
+                         automatic module. -->
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/*/module-info.class</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+              <transformers>
+                <transformer
+                    implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                <transformer
+                    implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <manifestEntries>
+                    <Automatic-Module-Name>io.github.skyebefreeman.flink.connector.mqtt</Automatic-Module-Name>
+                  </manifestEntries>
+                </transformer>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
 
       <plugin>

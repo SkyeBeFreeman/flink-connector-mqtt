@@ -1,9 +1,28 @@
 Flink Connector MQTT
 Copyright 2026 The flink-connector-mqtt Authors
 
-This product depends on the HiveMQ MQTT Client
-(https://github.com/hivemq/hivemq-mqtt-client), licensed under the
-Apache License, Version 2.0.
+This product bundles the following third-party components in its jar, relocated to the
+io.github.skyebefreeman.flink.connector.mqtt.shaded package namespace:
+
+  HiveMQ MQTT Client (https://github.com/hivemq/hivemq-mqtt-client)
+    Apache License, Version 2.0
+  Netty (https://netty.io)
+    Apache License, Version 2.0
+  RxJava 2 (https://github.com/ReactiveX/RxJava)
+    Apache License, Version 2.0
+  Reactive Streams (https://github.com/reactive-streams/reactive-streams-jvm)
+    MIT No Attribution (MIT-0)
+  JCTools (https://github.com/JCTools/JCTools)
+    Apache License, Version 2.0
+  JetBrains Annotations (https://github.com/JetBrains/java-annotations)
+    Apache License, Version 2.0
+  Dagger (https://github.com/google/dagger)
+    Apache License, Version 2.0
+  javax.inject (https://github.com/javax-inject/javax-inject)
+    Apache License, Version 2.0
+
+The full text of the Apache License, Version 2.0 is in LICENSE. The MIT-0 text is at
+https://spdx.org/licenses/MIT-0.html.
 
 This product is not an official Apache Flink connector and is not
 endorsed or maintained by The Apache Software Foundation.

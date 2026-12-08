@@ -42,8 +42,10 @@ Apache Flink 官方提供了 Kafka、Pulsar、Elasticsearch 等大量连接器�
 </dependency>
 ```
 
-Flink 相关依赖是 `provided` 作用域，请使用与集群一致的 Flink 发行版。HiveMQ 客户端会作为传递依赖引入。
-提交到 Flink 集群时，请打包成 shaded job JAR，或把连接器放进 `lib/`。
+Flink 相关依赖是 `provided` 作用域，请使用与集群一致的 Flink 发行版。HiveMQ 客户端及其自身依赖
+（Netty、RxJava 等）都已打进连接器 jar，并重定位到
+`io.github.skyebefreeman.flink.connector.mqtt.shaded` 下，因此可以直接放进 `lib/`，不会遮蔽 Flink
+或其他连接器已经在用的版本。提交到 Flink 集群时，请打包成 shaded job JAR，或把连接器放进 `lib/`。
 
 ## 快速开始
 

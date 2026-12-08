@@ -50,8 +50,10 @@ Flink 1.20 itself requires Java 11 or newer.
 ```
 
 The Flink dependencies are `provided`: use the Flink distribution that matches your cluster. The
-HiveMQ client is bundled transitively. For a Flink cluster, build a shaded job JAR or add the
-connector to `lib/`.
+HiveMQ client and its own dependencies (Netty, RxJava, ...) are bundled into the connector jar and
+relocated under `io.github.skyebefreeman.flink.connector.mqtt.shaded`, so the jar can go straight
+into `lib/` without shadowing the versions Flink or another connector already uses. For a Flink
+cluster, build a shaded job JAR or add the connector to `lib/`.
 
 ## Quick start
 

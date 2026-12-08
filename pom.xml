@@ -60,6 +60,9 @@
 
     <spotless.version>2.44.5</spotless.version>
     <google.java.format.version>1.24.0</google.java.format.version>
+
+    <!-- Packages of the bundled runtime dependencies are relocated under this prefix. -->
+    <shaded.prefix>io.github.skyebefreeman.flink.connector.mqtt.shaded</shaded.prefix>
   </properties>
 
   <dependencyManagement>
@@ -184,6 +187,12 @@
               </manifestEntries>
             </archive>
           </configuration>
+        </plugin>
+
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-shade-plugin</artifactId>
+          <version>3.6.0</version>
         </plugin>
 
         <plugin>
