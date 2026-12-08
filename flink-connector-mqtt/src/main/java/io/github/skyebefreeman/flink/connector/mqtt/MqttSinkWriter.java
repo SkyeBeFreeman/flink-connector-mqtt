@@ -149,6 +149,7 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
     if (payload == null) {
       throw new IOException("SerializationSchema returned a null payload for topic " + topic);
     }
+    validateUserProperties(userProperties, topic);
 
     Pending pending =
         new Pending(
@@ -271,6 +272,27 @@ public class MqttSinkWriter<T> implements SinkWriter<T> {
       return Collections.emptyMap();
     }
     return Collections.unmodifiableMap(new LinkedHashMap<>(selected));
+  }
+
+  /**
+   * Rejects null entries before the record reaches the client, where they would surface as an
+   * unrelated encoding error. The MQTT 5 wire format carries UTF-8 strings, not nulls, and a
+   * silently dropped property is harder to debug than a failed record.
+   */
+  private void validateUserProperties(Map<String, String> properties, String topic)
+      throws IOException {
+    for (Map.Entry<String, String> entry : properties.entrySet()) {
+      if (entry.getKey() == null) {
+        throw new IOException("UserPropertiesSelector returned a null key for topic " + topic);
+      }
+      if (entry.getValue() == null) {
+        throw new IOException(
+            "UserPropertiesSelector returned a null value for user property '"
+                + entry.getKey()
+                + "' on topic "
+                + topic);
+      }
+    }
   }
 
   private void validateTopic(String topic) throws IOException {

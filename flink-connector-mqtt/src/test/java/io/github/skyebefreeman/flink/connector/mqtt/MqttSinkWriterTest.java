@@ -430,6 +430,42 @@ class MqttSinkWriterTest {
   }
 
   @Test
+  void rejectsUserPropertiesWithANullValue() {
+    FakeClient client = FakeClient.autoAck();
+    MqttSinkWriter<String> writer =
+        writer(
+            options().setMqttVersion(MqttVersion.MQTT_5),
+            client,
+            null,
+            newMetrics(),
+            element -> Collections.singletonMap("source", null));
+
+    assertThatThrownBy(() -> writer.write("alpha", null))
+        .isInstanceOf(IOException.class)
+        .hasMessageContaining("'source'")
+        .hasMessageContaining("t/alpha");
+    assertThat(client.published).isEmpty();
+  }
+
+  @Test
+  void rejectsUserPropertiesWithANullKey() {
+    FakeClient client = FakeClient.autoAck();
+    MqttSinkWriter<String> writer =
+        writer(
+            options().setMqttVersion(MqttVersion.MQTT_5),
+            client,
+            null,
+            newMetrics(),
+            element -> Collections.singletonMap(null, "value"));
+
+    assertThatThrownBy(() -> writer.write("alpha", null))
+        .isInstanceOf(IOException.class)
+        .hasMessageContaining("null key")
+        .hasMessageContaining("t/alpha");
+    assertThat(client.published).isEmpty();
+  }
+
+  @Test
   void publishesRecordsWithoutAKeyWhenKeyOrderingIsEnabled() throws Exception {
     FakeClient client = FakeClient.autoAck();
     MqttSinkWriter<String> writer =

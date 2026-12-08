@@ -121,6 +121,10 @@ timing.
    terminal action and do not consume retry budget.
 5. Passwords and key passwords must never appear in `toString()`, logs or exception messages;
    `MqttSinkOptions`/`TlsConfig` `toString()` must stay redacted.
+6. Records only reach the client after `TopicSelector`, `SerializationSchema` and
+   `UserPropertiesSelector` output has been validated. A null topic, payload, user-property key or
+   value fails the record with a descriptive `IOException` at `write()` time; it must never be
+   passed through for the client to reject with an unrelated encoder error.
 
 ## Commit conventions
 

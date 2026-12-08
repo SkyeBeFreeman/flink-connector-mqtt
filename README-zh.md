@@ -204,8 +204,8 @@ packet too large、payload format invalid、retain not supported、QoS not suppo
 protocol error 均视为终态失败。
 
 如果下游需要逐条不同的属性——例如每条记录都必须带唯一的 `$__messageId`——使用
-`setUserPropertiesSelector`。它按记录调用一次；返回 `null` 表示该条不带 user properties。两者同时
-配置时，selector 优先。
+`setUserPropertiesSelector`。它按记录调用一次；返回 `null` 表示该条不带 user properties。key 和
+value 都不能为 `null`，否则该条记录会以 `IOException` 失败。两者同时配置时，selector 优先。
 
 ```java
 MqttSink<DeviceEvent> sink =

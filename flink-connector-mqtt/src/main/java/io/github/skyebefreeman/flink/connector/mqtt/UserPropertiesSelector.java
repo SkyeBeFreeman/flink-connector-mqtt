@@ -26,7 +26,9 @@ import org.apache.flink.annotation.PublicEvolving;
  * <p>Some systems carry message identity in user properties (for example a {@code $__messageId}
  * used by session-state tracking), so the properties have to differ per record and cannot be a sink
  * level setting. The selector is evaluated once per record; returning {@code null} means the record
- * carries no user properties and is not an error.
+ * carries no user properties and is not an error. Keys and values must not be {@code null}: the
+ * MQTT 5 wire format has no null string, so a null entry fails the record with an {@link
+ * java.io.IOException} instead of being dropped silently.
  *
  * <p>Requires {@link MqttVersion#MQTT_5}; setting it on MQTT 3.1.1 fails at build time.
  *
@@ -41,7 +43,8 @@ public interface UserPropertiesSelector<T> extends Serializable {
    * Returns the user properties for the given record.
    *
    * @param element the record to attach properties to
-   * @return the properties to publish, or {@code null} for none
+   * @return the properties to publish, or {@code null} for none; neither keys nor values may be
+   *     {@code null}
    * @throws Exception if the properties cannot be determined; the sink fails the write
    */
   Map<String, String> selectUserProperties(T element) throws Exception;

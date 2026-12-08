@@ -222,7 +222,8 @@ With MQTT 5, PUBACK/PUBREC reason codes decide whether a failure is retryable: "
 
 When a downstream system expects per-message properties — for example a `$__messageId` that must be
 unique per record — use `setUserPropertiesSelector`. It is called once per record; returning `null`
-publishes that record without user properties. It replaces `setUserProperties` when both are set.
+publishes that record without user properties. Keys and values must not be null, otherwise the
+record fails with an `IOException`. It replaces `setUserProperties` when both are set.
 
 ```java
 MqttSink<DeviceEvent> sink =
