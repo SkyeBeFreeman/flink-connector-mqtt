@@ -117,6 +117,8 @@ Only `setEndpoint`, `setTopicSelector` and `setSerializationSchema` are mandator
 | `setConnectTimeout(Duration)` | `10s` | TCP connect timeout. |
 | `setKeepAlive(Duration)` | `60s` | MQTT keep-alive interval. |
 | `setAutomaticReconnect(boolean)` | `true` | Let the client reconnect with exponential backoff. |
+| `setReconnectInitialDelay(Duration)` | `1s` | First reconnect delay before the backoff doubles. |
+| `setReconnectMaxDelay(Duration)` | `120s` | Upper bound of the reconnect backoff. The client adds up to 25% jitter on top. |
 | `setInitialRetryBackoff(Duration)` | `100ms` | First retry delay for a failed record. |
 | `setMaxRetryBackoff(Duration)` | `10s` | Upper bound for the per-record retry delay. |
 | `setKeySelector(KeySelector)` | none | Enables per-key single-flight ordering. |

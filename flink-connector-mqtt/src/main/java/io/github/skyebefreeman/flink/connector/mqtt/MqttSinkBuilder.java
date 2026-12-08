@@ -176,6 +176,28 @@ public final class MqttSinkBuilder<T> {
     return this;
   }
 
+  /**
+   * First delay of the automatic reconnect backoff, before it starts doubling. Defaults to 1s.
+   *
+   * <p>Only used when {@link #setAutomaticReconnect(boolean)} is enabled.
+   */
+  public MqttSinkBuilder<T> setReconnectInitialDelay(Duration reconnectInitialDelay) {
+    options.setReconnectInitialDelay(
+        Objects.requireNonNull(reconnectInitialDelay, "reconnectInitialDelay"));
+    return this;
+  }
+
+  /**
+   * Upper bound of the automatic reconnect backoff. Defaults to 120s. The client caps the
+   * exponential backoff at this value and adds up to 25% random jitter on top.
+   *
+   * <p>Only used when {@link #setAutomaticReconnect(boolean)} is enabled.
+   */
+  public MqttSinkBuilder<T> setReconnectMaxDelay(Duration reconnectMaxDelay) {
+    options.setReconnectMaxDelay(Objects.requireNonNull(reconnectMaxDelay, "reconnectMaxDelay"));
+    return this;
+  }
+
   /** Initial delay of the per-record retry backoff. Defaults to 100ms. */
   public MqttSinkBuilder<T> setInitialRetryBackoff(Duration initialRetryBackoff) {
     options.setInitialRetryBackoff(

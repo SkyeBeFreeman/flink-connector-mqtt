@@ -88,6 +88,10 @@ class MqttSinkBuilderTest {
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> completeBuilder().setFailurePolicy(null))
         .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> completeBuilder().setReconnectInitialDelay(null))
+        .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> completeBuilder().setReconnectMaxDelay(null))
+        .isInstanceOf(NullPointerException.class);
   }
 
   @Test
@@ -127,5 +131,7 @@ class MqttSinkBuilderTest {
     assertThat(builder.setQos(Qos.AT_MOST_ONCE)).isSameAs(builder);
     assertThat(builder.setFailurePolicy(FailurePolicy.fail())).isSameAs(builder);
     assertThat(builder.setFlushTimeout(Duration.ofSeconds(1))).isSameAs(builder);
+    assertThat(builder.setReconnectInitialDelay(Duration.ofSeconds(2))).isSameAs(builder);
+    assertThat(builder.setReconnectMaxDelay(Duration.ofSeconds(30))).isSameAs(builder);
   }
 }

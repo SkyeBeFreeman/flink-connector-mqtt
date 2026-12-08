@@ -109,6 +109,8 @@ MqttSink<DeviceEvent> sink =
 | `setConnectTimeout(Duration)` | `10s` | TCP 连接超时。 |
 | `setKeepAlive(Duration)` | `60s` | MQTT keep-alive 间隔。 |
 | `setAutomaticReconnect(boolean)` | `true` | 是否由客户端按指数退避自动重连。 |
+| `setReconnectInitialDelay(Duration)` | `1s` | 重连退避翻倍前的首次延迟。 |
+| `setReconnectMaxDelay(Duration)` | `120s` | 重连退避上限；客户端会在此基础上再加最多 25% 的抖动。 |
 | `setInitialRetryBackoff(Duration)` | `100ms` | 失败记录的首次重试延迟。 |
 | `setMaxRetryBackoff(Duration)` | `10s` | 单条记录重试延迟的上限。 |
 | `setKeySelector(KeySelector)` | 无 | 开启按 key 的串行发布（single-flight）。 |

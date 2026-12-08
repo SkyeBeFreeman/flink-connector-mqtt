@@ -25,6 +25,8 @@ release targeting Flink 1.20.
   classification.
 - Per-record MQTT 5 user properties through `UserPropertiesSelector`, for properties that must
   differ per message such as a unique `$__messageId`.
+- `setReconnectInitialDelay` and `setReconnectMaxDelay` to tune the client's automatic reconnect
+  backoff.
 - The published jar is self-contained: the HiveMQ client, Netty, RxJava and the remaining runtime
   dependencies are bundled and relocated under `io.github.skyebefreeman.flink.connector.mqtt.shaded`,
   so the jar can be dropped into `lib/` without shadowing the cluster's own libraries.

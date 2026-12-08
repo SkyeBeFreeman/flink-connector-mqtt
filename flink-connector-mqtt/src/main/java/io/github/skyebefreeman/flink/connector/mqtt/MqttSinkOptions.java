@@ -53,6 +53,8 @@ public final class MqttSinkOptions implements Serializable {
   private final Duration connectTimeout;
   private final Duration keepAlive;
   private final boolean automaticReconnect;
+  private final Duration reconnectInitialDelay;
+  private final Duration reconnectMaxDelay;
   private final Duration initialRetryBackoff;
   private final Duration maxRetryBackoff;
   private final Endpoint parsedEndpoint;
@@ -83,6 +85,9 @@ public final class MqttSinkOptions implements Serializable {
     this.connectTimeout = Objects.requireNonNull(builder.connectTimeout, "connectTimeout");
     this.keepAlive = Objects.requireNonNull(builder.keepAlive, "keepAlive");
     this.automaticReconnect = builder.automaticReconnect;
+    this.reconnectInitialDelay =
+        Objects.requireNonNull(builder.reconnectInitialDelay, "reconnectInitialDelay");
+    this.reconnectMaxDelay = Objects.requireNonNull(builder.reconnectMaxDelay, "reconnectMaxDelay");
     this.initialRetryBackoff =
         Objects.requireNonNull(builder.initialRetryBackoff, "initialRetryBackoff");
     this.maxRetryBackoff = Objects.requireNonNull(builder.maxRetryBackoff, "maxRetryBackoff");
@@ -107,6 +112,16 @@ public final class MqttSinkOptions implements Serializable {
     requirePositive(flushTimeout, "flushTimeout");
     requirePositive(connectTimeout, "connectTimeout");
     requirePositive(keepAlive, "keepAlive");
+    requirePositive(reconnectInitialDelay, "reconnectInitialDelay");
+    requirePositive(reconnectMaxDelay, "reconnectMaxDelay");
+    if (reconnectMaxDelay.compareTo(reconnectInitialDelay) < 0) {
+      throw new IllegalArgumentException(
+          "reconnectMaxDelay ("
+              + reconnectMaxDelay
+              + ") must not be smaller than reconnectInitialDelay ("
+              + reconnectInitialDelay
+              + ")");
+    }
     requirePositive(initialRetryBackoff, "initialRetryBackoff");
     requirePositive(maxRetryBackoff, "maxRetryBackoff");
     if (maxRetryBackoff.compareTo(initialRetryBackoff) < 0) {
@@ -214,6 +229,14 @@ public final class MqttSinkOptions implements Serializable {
     return automaticReconnect;
   }
 
+  public Duration getReconnectInitialDelay() {
+    return reconnectInitialDelay;
+  }
+
+  public Duration getReconnectMaxDelay() {
+    return reconnectMaxDelay;
+  }
+
   public Duration getInitialRetryBackoff() {
     return initialRetryBackoff;
   }
@@ -259,6 +282,10 @@ public final class MqttSinkOptions implements Serializable {
         + keepAlive
         + ", automaticReconnect="
         + automaticReconnect
+        + ", reconnectInitialDelay="
+        + reconnectInitialDelay
+        + ", reconnectMaxDelay="
+        + reconnectMaxDelay
         + ", initialRetryBackoff="
         + initialRetryBackoff
         + ", maxRetryBackoff="
@@ -286,6 +313,9 @@ public final class MqttSinkOptions implements Serializable {
     private Duration connectTimeout = Duration.ofSeconds(10);
     private Duration keepAlive = Duration.ofSeconds(60);
     private boolean automaticReconnect = true;
+    // Mirrors the defaults of HiveMQ's MqttClientAutoReconnect.
+    private Duration reconnectInitialDelay = Duration.ofSeconds(1);
+    private Duration reconnectMaxDelay = Duration.ofSeconds(120);
     private Duration initialRetryBackoff = Duration.ofMillis(100);
     private Duration maxRetryBackoff = Duration.ofSeconds(10);
 
@@ -372,6 +402,16 @@ public final class MqttSinkOptions implements Serializable {
 
     Builder setAutomaticReconnect(boolean automaticReconnect) {
       this.automaticReconnect = automaticReconnect;
+      return this;
+    }
+
+    Builder setReconnectInitialDelay(Duration reconnectInitialDelay) {
+      this.reconnectInitialDelay = reconnectInitialDelay;
+      return this;
+    }
+
+    Builder setReconnectMaxDelay(Duration reconnectMaxDelay) {
+      this.reconnectMaxDelay = reconnectMaxDelay;
       return this;
     }
 

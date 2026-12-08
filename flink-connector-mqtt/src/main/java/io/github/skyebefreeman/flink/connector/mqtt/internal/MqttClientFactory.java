@@ -17,6 +17,7 @@
 package io.github.skyebefreeman.flink.connector.mqtt.internal;
 
 import com.hivemq.client.mqtt.MqttClientBuilderBase;
+import com.hivemq.client.mqtt.lifecycle.MqttClientAutoReconnect;
 import io.github.skyebefreeman.flink.connector.mqtt.MqttSinkOptions;
 import io.github.skyebefreeman.flink.connector.mqtt.MqttVersion;
 import java.io.IOException;
@@ -51,7 +52,7 @@ public final class MqttClientFactory {
             .serverPort(options.getBrokerPort());
 
     if (options.isAutomaticReconnect()) {
-      configured.automaticReconnectWithDefaultConfig();
+      configured.automaticReconnect(autoReconnect(options));
     }
     // The connected listener also fires for the first connection; only later ones are reconnects.
     AtomicBoolean firstConnection = new AtomicBoolean(true);
@@ -66,6 +67,17 @@ public final class MqttClientFactory {
       configured = ClientTls.configure(configured, options.getTlsConfig());
     }
     return configured;
+  }
+
+  /**
+   * Builds the reconnect listener from the configured bounds. Nanoseconds keep sub-millisecond
+   * delays intact; converting to milliseconds first would silently turn them into zero.
+   */
+  public static MqttClientAutoReconnect autoReconnect(MqttSinkOptions options) {
+    return MqttClientAutoReconnect.builder()
+        .initialDelay(options.getReconnectInitialDelay().toNanos(), TimeUnit.NANOSECONDS)
+        .maxDelay(options.getReconnectMaxDelay().toNanos(), TimeUnit.NANOSECONDS)
+        .build();
   }
 
   /**

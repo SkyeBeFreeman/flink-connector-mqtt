@@ -119,6 +119,32 @@ class MqttSinkOptionsTest {
   }
 
   @Test
+  void appliesTheHiveMqReconnectDelaysByDefault() {
+    MqttSinkOptions options = valid().build();
+
+    assertThat(options.getReconnectInitialDelay()).isEqualTo(Duration.ofSeconds(1));
+    assertThat(options.getReconnectMaxDelay()).isEqualTo(Duration.ofSeconds(120));
+  }
+
+  @Test
+  void rejectsInvalidReconnectDelays() {
+    assertThatThrownBy(() -> valid().setReconnectInitialDelay(Duration.ZERO).build())
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("reconnectInitialDelay");
+    assertThatThrownBy(() -> valid().setReconnectMaxDelay(Duration.ofMillis(-1)).build())
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("reconnectMaxDelay");
+    assertThatThrownBy(
+            () ->
+                valid()
+                    .setReconnectInitialDelay(Duration.ofSeconds(5))
+                    .setReconnectMaxDelay(Duration.ofSeconds(4))
+                    .build())
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("reconnectMaxDelay");
+  }
+
+  @Test
   void rejectsBlankClientIdPrefix() {
     assertThatThrownBy(() -> valid().setClientIdPrefix("   ").build())
         .isInstanceOf(IllegalArgumentException.class)
